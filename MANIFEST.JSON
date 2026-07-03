@@ -1,0 +1,21 @@
+{
+  "name": "QuasiClock",
+  "publisher": "quasikili",
+  "short_description": "Flipclock styled time display",
+  "long_description": "Shows the current time with large flipclock styled numbers",
+  "fullname": "com.quasikili.quasi_clock",
+  "version": "0.1.0",
+  "category": "utilities",
+  "activities": [
+    {
+      "entrypoint": "main.py",
+      "classname": "QuasiClock",
+      "intent_filters": [
+        {
+          "action": "main",
+          "category": "launcher"
+        }
+      ]
+    }
+  ]
+}
