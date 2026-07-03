@@ -8,6 +8,8 @@ logger = logging.getLogger(__name__)
 
 class QuasiClock(Activity):
     refresh_timer = None
+    w = DisplayMetrics.width()
+    h = DisplayMetrics.height()
 
     def onCreate(self):
         self.screen = lv.obj()
@@ -19,7 +21,7 @@ class QuasiClock(Activity):
         w = DisplayMetrics.width()
         h = DisplayMetrics.height()
 
-        card_gap = 4
+        card_gap = 2
         colon_gap = 2
         card_h = int(h * 0.35)
 
@@ -137,19 +139,69 @@ class QuasiClock(Activity):
         date_bg_style.init()
         date_bg_style.set_bg_color(lv.color_hex(0x2d2d44))
         date_bg_style.set_bg_opa(lv.OPA.COVER)
+        date_bg_style.set_border_width(0)
         date_bg.add_style(date_bg_style, 0)
         date_bg.remove_flag(lv.obj.FLAG.SCROLLABLE)
+        date_bg.add_state(lv.STATE.DISABLED)
 
         self.date_lbl = lv.label(date_bg)
         self.date_lbl.set_text("")
         self.date_lbl.set_style_text_font(lv.font_montserrat_14, 0)
         self.date_lbl.set_style_text_color(lv.color_hex(0x8b8b9e), 0)
+        self.date_lbl.set_style_text_align(lv.TEXT_ALIGN.CENTER, 0)
         self.date_lbl.set_size(w, 28)
         self.date_lbl.center()
         self.date_lbl.remove_flag(lv.obj.FLAG.SCROLLABLE)
 
 
         self.setContentView(self.screen)
+
+    def animate_flip(self, label, old_val, new_val):
+        if old_val == new_val:
+            return
+
+        top_bg = label.get_parent()
+        
+        flip_card = lv.obj(self.screen)
+        flip_card.set_scrollbar_mode(lv.SCROLLBAR_MODE.OFF)
+        flip_card.remove_flag(lv.obj.FLAG.SCROLLABLE)
+        flip_style = lv.style_t()
+        flip_style.init()
+        flip_style.set_bg_color(lv.color_hex(0xffffff))
+        flip_style.set_bg_opa(lv.OPA.COVER)
+        flip_style.set_radius(4)
+        flip_card.add_style(flip_style, 0)
+
+        start_y = top_bg.get_y()
+        start_h = top_bg.get_height()
+        flip_card.set_size(top_bg.get_width(), start_h)
+        flip_card.set_pos(top_bg.get_x(), start_y)
+
+        old_lbl = lv.label(flip_card)
+        old_lbl.set_text("%d" % old_val)
+        old_lbl.set_style_text_font(lv.font_montserrat_28, 0)
+        old_lbl.set_style_text_color(lv.color_hex(0x000000), 0)
+        old_lbl.set_style_text_align(lv.TEXT_ALIGN.CENTER, 0)
+        # old_lbl.set_size(top_bg.get_width(), start_h)
+        old_lbl.center()
+        ###
+        w = DisplayMetrics.width()
+        h = DisplayMetrics.height()
+        old_lbl.set_size(w,h)
+        old_lbl.set_pos(0,h//2)
+
+        a = lv.anim_t()
+        a.init()
+        a.set_var(flip_card)
+        a.set_duration(400)
+        a.set_values(0, start_h)
+        a.set_custom_exec_cb(lambda anim, val: (
+            flip_card.set_y(start_y + val),
+            flip_card.set_height(start_h - val)
+        ))
+        a.set_path_cb(lv.anim_t.path_ease_in_out)
+        a.set_completed_cb(lambda *args: flip_card.delete())
+        a.start()
 
     def update_time(self, timer):
         now = time.localtime()
@@ -179,6 +231,20 @@ class QuasiClock(Activity):
         self.sec_units_top.set_text("%d" % sec_units)
         self.sec_units_bottom.set_text("%d" % sec_units)
 
+        self.animate_flip(self.hour_tens_top, self._old_hour_tens, hour_tens)
+        self.animate_flip(self.hour_units_top, self._old_hour_units, hour_units)
+        self.animate_flip(self.min_tens_top, self._old_min_tens, min_tens)
+        self.animate_flip(self.min_units_top, self._old_min_units, min_units)
+        self.animate_flip(self.sec_tens_top, self._old_sec_tens, sec_tens)
+        self.animate_flip(self.sec_units_top, self._old_sec_units, sec_units)
+
+        self._old_hour_tens = hour_tens
+        self._old_hour_units = hour_units
+        self._old_min_tens = min_tens
+        self._old_min_units = min_units
+        self._old_sec_tens = sec_tens
+        self._old_sec_units = sec_units
+
         year, month, day = now[0], now[1], now[2]
         weekdays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
         weekday = weekdays[now[6]]
@@ -188,6 +254,13 @@ class QuasiClock(Activity):
         super().onResume(screen)
         if __debug__:
             logger.debug("QuasiClock onResume")
+
+        self._old_hour_tens = -1
+        self._old_hour_units = -1
+        self._old_min_tens = -1
+        self._old_min_units = -1
+        self._old_sec_tens = -1
+        self._old_sec_units = -1
 
         def update(timer):
             self.update_time(timer)
